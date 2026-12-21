@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fun Learning World - ABC, Numbers &amp; Animals</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Comic Sans MS", "Segoe UI", sans-serif;
+    background: linear-gradient(160deg, #8ec5fc, #f0e6ff 45%, #ffe3f1);
+    min-height: 100vh; padding: 14px; color: #333;
+  }
+  h1 {
+    text-align: center; font-size: clamp(26px, 5vw, 44px);
+    color: #ff5d8f; text-shadow: 2px 2px 0 #fff; margin-bottom: 4px;
+  }
+  .tagline { text-align: center; font-size: 18px; color: #6b5ca5; margin-bottom: 12px; }
+  .modes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .mode-btn {
+    font-family: inherit; font-size: clamp(16px, 3vw, 22px); font-weight: bold;
+    padding: 12px 22px; border-radius: 999px; border: 3px solid #fff; cursor: pointer;
+    box-shadow: 0 5px 0 rgba(0,0,0,.15); transition: transform .1s;
+  }
+  .mode-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+  .mode-btn.active { outline: 4px solid #ffd400; }
+  #mAbc { background: #ffd166; }
+  #mNum { background: #7ee081; }
+  #mAni { background: #f7a1c4; }
+  #mPlay { background: #9bb7ff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 12px; max-width: 900px; margin: 0 auto; }
+  .card {
+    background: #fff; border-radius: 22px; border: 4px solid transparent; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 6px; box-shadow: 0 6px 12px rgba(0,0,0,.12); transition: transform .12s;
+    min-height: 120px; user-select: none;
+  }
+  .card:hover { transform: scale(1.06); }
+  .card .big { font-size: 44px; line-height: 1; }
+  .card .small { font-size: 22px; font-weight: bold; color: #555; margin-top: 6px; }
+  .card .tiny { font-size: 13px; color: #888; }
+  .hidden { display: none; }
+
+  /* Big learning panel */
+  #panelWrap { position: fixed; inset: 0; background: rgba(40,20,60,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  #panelWrap.open { display: flex; }
+  #panel {
+    background: #fff; border-radius: 30px; padding: 24px; max-width: 560px; width: 100%;
+    text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.35); position: relative;
+  }
+  #panelClose {
+    position: absolute; top: 10px; right: 14px; border: none; background: #ff5d8f; color: #fff;
+    font-size: 20px; font-weight: bold; width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
+  }
+  #panelEmoji { font-size: clamp(70px, 18vw, 120px); line-height: 1.1; }
+  #panelMain { font-size: clamp(48px, 14vw, 90px); font-weight: bold; color: #6b5ca5; line-height: 1; }
+  #panelWord { font-size: clamp(24px, 6vw, 36px); color: #ff5d8f; margin: 6px 0 4px; }
+  #panelSpell { font-size: clamp(22px, 5vw, 30px); letter-spacing: 8px; color: #4a90d9; min-height: 36px; margin-bottom: 10px; }
+  #panelObjects { font-size: clamp(20px, 5vw, 30px); letter-spacing: 4px; word-break: break-all; margin-bottom: 8px; }
+  .panel-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .act {
+    font-family: inherit; font-weight: bold; font-size: 18px; padding: 12px 18px;
+    border-radius: 999px; border: none; cursor: pointer; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.18);
+  }
+  .act:active { transform: translateY(3px); box-shadow: none; }
+  .say { background: #ffb703; }
+  .spellB { background: #4a90d9; }
+  .soundB { background: #f7a1c4; }
+
+  /* Quiz */
+  #playBox { max-width: 760px; margin: 0 auto; text-align: center; }
+  #quizQ { font-size: clamp(24px, 5vw, 40px); color: #6b5ca5; margin: 10px 0 18px; min-height: 60px; }
+  #quizQ .qEmoji { font-size: clamp(50px, 12vw, 90px); display: block; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; }
+  .choice {
+    background: #fff; border: 4px solid #9bb7ff; border-radius: 24px; padding: 18px 8px;
+    font-family: inherit; font-size: 30px; font-weight: bold; color: #445; cursor: pointer;
+    box-shadow: 0 5px 0 rgba(0,0,0,.14); transition: transform .1s;
+  }
+  .choice .cEmoji { display: block; font-size: 52px; margin-bottom: 6px; }
+  .choice:hover { transform: scale(1.05); }
+  .choice.correct { background: #b6f2c1; border-color: #2ecc71; }
+  .choice.wrong { background: #ffd7d7; border-color: #ff6b6b; animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-8px);} 75% { transform: translateX(8px);} }
+  #score { font-size: 24px; color: #ff5d8f; margin-top: 16px; }
+  #nextBtn { background: #9b59b6; margin-top: 14px; display: none; }
+  #repeatQ { background: #7ee081; margin-top: 14px; }
+  .burst { position: fixed; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 120px; z-index: 99; pointer-events: none; animation: pop 1s forwards; }
+  @keyframes pop { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.3);} 30% { opacity: 1; transform: translate(-50%,-50%) scale(1.2);} 100% { opacity: 0; transform: translate(-50%,-70%) scale(1);} }
+</style>
+</head>
+<body>
+  <h1>🌈 Fun Learning World 🌈</h1>
+  <div class="tagline">Tap a picture to learn, listen and spell!</div>
+
+  <div class="modes">
+    <button class="mode-btn active" id="mAbc" onclick="setMode('abc')">🔤 ABC</button>
+    <button class="mode-btn" id="mNum" onclick="setMode('num')">🔢 123</button>
+    <button class="mode-btn" id="mAni" onclick="setMode('ani')">🐶 Animals</button>
+    <button class="mode-btn" id="mPlay" onclick="setMode('play')">🎮 Play!</button>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <div id="playBox" class="hidden">
+    <div id="quizQ"></div>
+    <div class="choices" id="choices"></div>
+    <div id="score">⭐ Stars: 0</div>
+    <button class="act" id="repeatQ" onclick="askQuestion()">🔊 Hear again</button>
+    <button class="act" id="nextBtn" onclick="newQuestion()">➡️ Next question</button>
+  </div>
+
+  <div id="panelWrap" onclick="if(event.target===this) closePanel()">
+    <div id="panel">
+      <button id="panelClose" onclick="closePanel()">✖</button>
+      <div id="panelEmoji"></div>
+      <div id="panelMain"></div>
+      <div id="panelWord"></div>
+      <div id="panelSpell"></div>
+      <div id="panelObjects"></div>
+      <div class="panel-actions" id="panelActions"></div>
+    </div>
+  </div>
+
+<script>
+/* ---------------- Data ---------------- */
+const ALPHABET = [
+  ["A","Apple","🍎"],["B","Ball","⚽"],["C","Cat","🐱"],["D","Dog","🐶"],
+  ["E","Elephant","🐘"],["F","Fish","🐟"],["G","Grapes","🍇"],["H","House","🏠"],
+  ["I","Ice cream","🍦"],["J","Jacket","🧥"],["K","Kite","🪁"],["L","Lion","🦁"],
+  ["M","Moon","🌙"],["N","Nose","👃"],["O","Orange","🍊"],["P","Panda","🐼"],
+  ["Q","Queen","👑"],["R","Rainbow","🌈"],["S","Sun","☀️"],["T","Tiger","🐯"],
+  ["U","Umbrella","☂️"],["V","Violin","🎻"],["W","Watermelon","🍉"],["X","Xylophone","🎹"],
+  ["Y","Yo-yo","🪀"],["Z","Zebra","🦓"]
+];
+
+const NUMBERS = [];
+const ONES = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten",
+  "Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty"];
+const COUNT_EMOJI = ["⭐","🍎","🎈","🐟","🌸","🚗"];
+for (let i = 0; i <= 20; i++) NUMBERS.push({ n: i, word: ONES[i] });
+
+const ANIMALS = [
+  ["Cow","Moo!","🐄"],["Dog","Woof woof!","🐶"],["Cat","Meow!","🐱"],
+  ["Sheep","Baa!","🐑"],["Duck","Quack quack!","🦆"],["Horse","Neigh!","🐴"],
+  ["Pig","Oink oink!","🐷"],["Lion","Roar!","🦁"],["Frog","Croak croak!","🐸"],
+  ["Bird","Tweet tweet!","🐦"],["Bee","Buzz buzz!","🐝"],["Elephant","Trumpet!","🐘"]
+];
+
+/* ---------------- Speech ---------------- */
+let voice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v => /en/i.test(v.lang) && /female|zira|samantha|google uk english female/i.test(v.name))
+       || vs.find(v => /en/i.test(v.lang)) || null;
+}
+speechSynthesis.onvoiceschanged = pickVoice; pickVoice();
+
+function speak(text, rate = 0.85, pitch = 1.1) {
+  return new Promise(res => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice) u.voice = voice;
+    u.rate = rate; u.pitch = pitch; u.lang = "en-US";
+    u.onend = res; u.onerror = res;
+    speechSynthesis.speak(u);
+  });
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function speakEach(parts, gap = 250, rate = 0.8) {
+  for (const p of parts) { await speak(p, rate); await wait(gap); }
+}
+function spellOut(word) { return [...word.replace(/ /g, "")]; }
+
+/* ---------------- Animal sound synth ---------------- */
+let AC = null;
+function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; }
+function envGain(ctx, t, dur, peak = 0.5) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.04);
+  g.gain.setValueAtTime(peak, t + dur - 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(ctx.destination);
+  return g;
+}
+function osc(ctx, type, f, t) { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); return o; }
+function noiseBuf(ctx) {
+  const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function makeNoise(ctx, t, dur, filterFreq) {
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx);
+  const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = filterFreq;
+  s.connect(f); f.connect(envGain(ctx, t, dur, 0.35)); s.start(t); s.stop(t + dur);
+}
+function sweep(o, from, to, t0, t1) {
+  o.frequency.setValueAtTime(from, t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(to, 1), t1);
+}
+const SOUNDS = {
+  Cow()      { const c = audio(), t = c.currentTime, o = osc(c,"sawtooth",110,t), g = envGain(c,t,1.1,.45);
+               sweep(o,110,85,t,t+1); o.connect(g); o.start(t); o.stop(t+1.1); },
+  Dog()      { const c = audio(), t = c.currentTime;
+               for (let i = 0; i < 2; i++) { const s = t + i*0.28, o = osc(c,"square",240,s), g = envGain(c,s,0.18,.4);
+                 sweep(o,300,150,s,s+0.18); o.connect(g); o.start(s); o.stop(s+0.2); makeNoise(c,s,0.15,900); } },
+  Cat()      { const c = audio(), t = c.currentTime, o = osc(c,"sine",450,t), g = envGain(c,t,0.8,.4);
+               sweep(o,420,800,t,t+0.3); sweep(o,800,300,t+0.3,t+0.8); o.connect(g); o.start(t); o.stop(t+0.85); },
+  Sheep()    { const c = audio(), t = c.currentTime, o = osc(c,"sawtooth",300,t), g = envGain(c,t,0.9,.4);
+               o.frequency.setValueAtTime(290,t);
+               for (let i = 0; i < 8; i++) o.frequency.linearRampToValueAtTime(i%2?250:340, t+0.1+i*0.1);
+               o.connect(g); o.start(t); o.stop(t+0.95); },
+  Duck()     { const c = audio(), t = c.currentTime;
+               for (let i = 0; i < 3; i++) { const s = t + i*0.22, o = osc(c,"sawtooth",380,s), g = envGain(c,s,0.16,.4);
+                 sweep(o,420,260,s,s+0.16); o.connect(g); o.start(s); o.stop(s+0.18); } },
+  Horse()    { const c = audio(), t = c.currentTime, o = osc(c,"sawtooth",600,t), g = envGain(c,t,1.0,.4);
+               sweep(o,650,180,t,t+0.9);
+               const lfo = osc(c,"sine",12,t), lg = c.createGain(); lg.gain.value = 40;
+               lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t+1);
+               o.connect(g); o.start(t); o.stop(t+1); },
+  Pig()      { const c = audio(), t = c.currentTime;
+               for (let i = 0; i < 2; i++) { const s = t + i*0.25, o = osc(c,"sawtooth",160,s), g = envGain(c,s,0.18,.5);
+                 sweep(o,200,110,s,s+0.18); o.connect(g); o.start(s); o.stop(s+0.2); } },
+  Lion()     { const c = audio(), t = c.currentTime, o = osc(c,"sawtooth",90,t), g = envGain(c,t,1.2,.5);
+               sweep(o,110,60,t,t+1.2); o.connect(g); o.start(t); o.stop(t+1.25); makeNoise(c,t,1.2,300); },
+  Frog()     { const c = audio(), t = c.currentTime;
+               for (let i = 0; i < 2; i++) { const s = t + i*0.3, o = osc(c,"square",120,s), g = envGain(c,s,0.25,.4);
+                 for (let k = 0; k < 6; k++) o.frequency.setValueAtTime(k%2?100:150, s+k*0.04);
+                 o.connect(g); o.start(s); o.stop(s+0.27); } },
+  Bird()     { const c = audio(), t = c.currentTime;
+               for (let i = 0; i < 3; i++) { const s = t + i*0.24, o = osc(c,"sine",2200,s), g = envGain(c,s,0.14,.3);
+                 sweep(o,2500,3200,s,s+0.07); sweep(o,3200,2000,s+0.07,s+0.14);
+                 o.connect(g); o.start(s); o.stop(s+0.15); } },
+  Bee()      { const c = audio(), t = c.currentTime, o = osc(c,"square",220,t), g = envGain(c,t,1.3,.25);
+               o.frequency.setValueAtTime(220,t); o.frequency.linearRampToValueAtTime(260,t+1.3);
+               o.connect(g); o.start(t); o.stop(t+1.35); },
+  Elephant() { const c = audio(), t = c.currentTime, o = osc(c,"sawtooth",300,t), g = envGain(c,t,1.1,.45);
+               sweep(o,300,700,t,t+0.5); sweep(o,700,250,t+0.5,t+1.1);
+               const lfo = osc(c,"sine",7,t), lg = c.createGain(); lg.gain.value = 30;
+               lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t+1.1);
+               o.connect(g); o.start(t); o.stop(t+1.15); }
+};
+
+/* ---------------- Modes ---------------- */
+let mode = "abc";
+const grid = document.getElementById("grid");
+const playBox = document.getElementById("playBox");
+
+function setMode(m) {
+  mode = m; speechSynthesis.cancel();
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById({ abc: "mAbc", num: "mNum", ani: "mAni", play: "mPlay" }[m]).classList.add("active");
+  grid.classList.toggle("hidden", m === "play");
+  playBox.classList.toggle("hidden", m !== "play");
+  if (m === "play") newQuestion();
+  else buildGrid();
+}
+function buildGrid() {
+  grid.innerHTML = "";
+  if (mode === "abc") {
+    ALPHABET.forEach(([L, w, e]) => {
+      const d = card(`${e}<div class="small">${L}</div><div class="tiny">${w}</div>`);
+      d.onclick = () => openLetter(L, w, e);
+    });
+  } else if (mode === "num") {
+    NUMBERS.forEach(({ n, word }) => {
+      const d = card(`<div class="big">${n}</div><div class="tiny">${word}</div>`);
+      d.onclick = () => openNumber(n, word);
+    });
+  } else {
+    ANIMALS.forEach(([name, snd, e]) => {
+      const d = card(`${e}<div class="small">${name}</div>`);
+      d.onclick = () => openAnimal(name, snd, e);
+    });
+  }
+}
+function card(inner) {
+  const d = document.createElement("div");
+  d.className = "card"; d.innerHTML = inner;
+  grid.appendChild(d); return d;
+}
+
+/* ---------------- Panel ---------------- */
+const pWrap = document.getElementById("panelWrap");
+const pEmoji = document.getElementById("panelEmoji"), pMain = document.getElementById("panelMain"),
+      pWord = document.getElementById("panelWord"), pSpell = document.getElementById("panelSpell"),
+      pObj = document.getElementById("panelObjects"), pActs = document.getElementById("panelActions");
+function actBtn(label, cls, fn) {
+  const b = document.createElement("button");
+  b.className = "act " + cls; b.textContent = label; b.onclick = fn; pActs.appendChild(b);
+}
+function closePanel() { pWrap.classList.remove("open"); speechSynthesis.cancel(); }
+
+function openLetter(L, word, emoji) {
+  audio(); // unlock audio context on user tap
+  pEmoji.style.fontSize = "";
+  pEmoji.textContent = emoji; pMain.textContent = L; pWord.textContent = word;
+  pSpell.textContent = spellOut(word).join(" "); pObj.textContent = "";
+  pActs.innerHTML = ""; pWrap.classList.add("open");
+  actBtn("🔊 Hear letter", "say", () => speakEach([L, L + " is for " + word]));
+  actBtn("🔤 Spell the word", "spellB", async () => {
+    pSpell.textContent = "";
+    for (const ch of spellOut(word)) { pSpell.textContent += ch; await speak(ch, 0.6); await wait(180); }
+    await speak(word);
+  });
+  actBtn("📖 Say it all", "soundB", () => speakEach([L, L, L + " is for " + word, word], 300));
+}
+
+function openNumber(n, word) {
+  audio();
+  const em = COUNT_EMOJI[n % COUNT_EMOJI.length];
+  pEmoji.textContent = em.repeat(n);
+  pEmoji.style.fontSize = n > 10 ? "clamp(24px, 7vw, 44px)" : "clamp(40px, 11vw, 70px)";
+  pMain.textContent = n; pWord.textContent = word;
+  pSpell.textContent = spellOut(word).join(" "); pObj.textContent = "";
+  pActs.innerHTML = ""; pWrap.classList.add("open");
+  actBtn("🔊 Hear number", "say", () => speakEach([word], 0, 0.8));
+  actBtn("🔢 Count with me", "spellB", async () => {
+    pObj.textContent = "";
+    for (let i = 1; i <= n; i++) { pObj.textContent += em; await speak(String(i), 0.7); await wait(220); }
+    await speak("That makes " + word + "!", 0.85);
+  });
+  actBtn("🔤 Spell it", "soundB", async () => {
+    pSpell.textContent = "";
+    for (const ch of spellOut(word)) { pSpell.textContent += ch; await speak(ch, 0.6); await wait(180); }
+    await speak(word);
+  });
+}
+
+function openAnimal(name, snd, emoji) {
+  audio();
+  pEmoji.style.fontSize = ""; pEmoji.textContent = emoji;
+  pMain.textContent = name; pWord.textContent = '"' + snd + '"';
+  pSpell.textContent = ""; pObj.textContent = "";
+  pActs.innerHTML = ""; pWrap.classList.add("open");
+  actBtn("🔊 Animal sound", "soundB", () => SOUNDS[name]());
+  actBtn("🗣️ Say the name", "say", () => speakEach([name], 0, 0.8));
+  actBtn("📖 Full sentence", "spellB", async () => { SOUNDS[name](); await wait(1400); speak("The " + name + " says " + snd); });
+}
+
+/* ---------------- Quiz ---------------- */
+let score = 0, current = null, answered = false;
+const choicesEl = document.getElementById("choices"), qEl = document.getElementById("quizQ");
+const PRAISE = ["Great job! ⭐", "Well done! 🎉", "Awesome! 🌟", "You are so smart! 💖", "Perfect! 👏"];
+
+function burst() { const b = document.createElement("div"); b.className = "burst"; b.textContent = "🎉";
+  document.body.appendChild(b); setTimeout(() => b.remove(), 1000); }
+
+function newQuestion() {
+  answered = false;
+  document.getElementById("nextBtn").style.display = "none";
+  const kinds = ["letter", "number", "animalSound", "animalName"];
+  const kind = kinds[Math.floor(Math.random() * kinds.length)];
+
+  if (kind === "letter") {
+    const [L, word, e] = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    const correct = L;
+    let opts = new Set([L]);
+    while (opts.size < 4) opts.add(ALPHABET[Math.floor(Math.random() * 26)][0]);
+    current = { kind, correct, prompt: () => speak("Find the letter " + L) };
+    renderQuestion("Find this letter! 🔤", [...opts], o => o, o => ({ emoji: ALPHABET.find(a => a[0] === o)[2], label: o }), e);
+  } else if (kind === "number") {
+    const { n, word } = NUMBERS[1 + Math.floor(Math.random() * 20)];
+    current = { kind, correct: String(n), prompt: () => speak("Find the number " + word) };
+    const opts = new Set([n]);
+    while (opts.size < 4) opts.add(1 + Math.floor(Math.random() * 20));
+    renderQuestion("Tap the number! 🔢", [...opts], o => String(o), o => ({ emoji: "", label: String(o) }));
+  } else if (kind === "animalSound") {
+    const idx = Math.floor(Math.random() * ANIMALS.length);
+    const [name, snd] = ANIMALS[idx];
+    let idxs = new Set([idx]);
+    while (idxs.size < 4) idxs.add(Math.floor(Math.random() * ANIMALS.length));
+    current = { kind, correct: name, prompt: async () => { await speak("Which animal says this?"); await wait(400); SOUNDS[name](); } };
+    renderQuestion("Which animal makes this sound? 👂", [...idxs], i => ANIMALS[i][0], i => ({ emoji: ANIMALS[i][2], label: ANIMALS[i][0] }));
+  } else {
+    const idx = Math.floor(Math.random() * ANIMALS.length);
+    const [name, , e] = ANIMALS[idx];
+    let idxs = new Set([idx]);
+    while (idxs.size < 4) idxs.add(Math.floor(Math.random() * ANIMALS.length));
+    current = { kind, correct: name, prompt: () => speak("What is this animal called?") };
+    renderQuestion("What is this animal? 🐾", [...idxs], i => ANIMALS[i][0], i => ({ emoji: ANIMALS[i][2], label: ANIMALS[i][0] }), e);
+  }
+}
+function renderQuestion(title, options, keyOf, showOf, bigEmoji) {
+  qEl.innerHTML = (bigEmoji ? `<span class="qEmoji">${bigEmoji}</span>` : "") + title;
+  choicesEl.innerHTML = "";
+  const shuffled = options.slice().sort(() => Math.random() - 0.5);
+  shuffled.forEach(opt => {
+    const key = keyOf(opt), disp = showOf(opt);
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.innerHTML = (disp.emoji ? `<span class="cEmoji">${disp.emoji}</span>` : "") + disp.label;
+    b.onclick = () => checkAnswer(b, key);
+    choicesEl.appendChild(b);
+  });
+  askQuestion();
+}
+function askQuestion() { if (current) current.prompt(); }
+function checkAnswer(btn, key) {
+  if (answered) return;
+  if (key === current.correct) {
+    answered = true;
+    btn.classList.add("correct");
+    score++; document.getElementById("score").textContent = "⭐ Stars: " + score;
+    burst(); speak(PRAISE[Math.floor(Math.random() * PRAISE.length)], 1, 1.3);
+    document.getElementById("nextBtn").style.display = "inline-block";
+    choicesEl.querySelectorAll(".choice").forEach(c => c.classList.remove("wrong"));
+  } else {
+    btn.classList.add("wrong");
+    speak("Try again! You can do it!", 0.9, 1.2);
+    setTimeout(() => btn.classList.remove("wrong"), 600);
+  }
+}
+
+buildGrid();
+</script>
+</body>
+</html>
